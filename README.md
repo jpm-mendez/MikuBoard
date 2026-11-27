@@ -133,7 +133,7 @@
 
 ---
 
-## 🙏 Credits / CTTO (Credits to the Owners)
+## Credits
 
 - **Hatsune Miku Character & Original Voice Concept**: © **Crypton Future Media, Inc.**
 - **RVC v2 Voice Models (`miku_default_rvc`, `miku_mellow_rvc`, `miku_power_rvc`)**: Credits to the respective **RVC community model creators / trainers** who trained and shared these Hatsune Miku RVC v2 checkpoints and FAISS indices. *(Model `.pth` and `.index` weights are NOT included in this repository—please obtain them from their original creators and respect their terms of use.)*
