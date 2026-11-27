@@ -61,7 +61,7 @@
 ### Option B: Clone from GitHub & Build from Source
 1. **Clone the repository**:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/MikuBoard.git
+   git clone https://github.com/jmmendez-ops/MikuBoard.git
    cd MikuBoard
    ```
    *(Or click **Code → Download ZIP** on GitHub and extract to `E:\MikuBoard`.)*
