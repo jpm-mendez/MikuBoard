@@ -1,0 +1,31 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+venv_rvc/
+voice_engine/venv/
+
+# PyInstaller Build Artifacts & Local Executable (>100 MB GitHub limit)
+build/
+dist/
+*.spec
+MikuBoard.exe
+
+# Logs & Test Outputs
+*.log
+voice_engine/engine.log
+voice_engine/test_output/
+voice_engine/test.wav
+voice_engine/test.mp3
+
+# Local User Audio / Personal Config (optional - keep or remove if you want config tracked)
+sounds/*.wav
+sounds/*.mp3
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
