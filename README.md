@@ -1,110 +1,139 @@
-# Updated README
+<a href="https://github.com/jpm-mendez/MikuBoard">
+  <img src="assets/header.svg" width="100%" alt="MikuBoard — real-time Hatsune Miku voice changer and virtual mic soundboard for Windows." />
+</a>
 
-<p align="center">
-  <a href="https://github.com/jpm-mendez/MikuBoard">
-    <img src="assets/header.svg" alt="MikuBoard" width="100%" />
-  </a>
-</p>
+<div align="center">
 
-<p align="center">
-  **[Setup](#setup) • [Features](#features) • [Demo](#demo) • [Documentation](#documentation) • [Credits](#credits)**
-</p>
+**Real-time RVC v2 voice conversion, hotkey soundboard, and virtual mic routing — all in one desktop app**
 
----
+[Setup](#setup) · [Highlights](#highlights) · [Architecture](#architecture) · [Run](#run) · [System Requirements](#system-requirements)
 
-## 🎬 Demo
+</div>
 
-<p align="center">
-  <img src="docs/readme/voice-changer.gif" alt="Voice Changer Demo" width="100%" />
-</p>
-<p align="center">
-  <img src="docs/readme/audio-routing.gif" alt="Audio Routing Demo" width="100%" />
-</p>
+MikuBoard is a Windows desktop application that turns your microphone into Hatsune Miku and mixes it with soundboard clips into a virtual microphone for Discord, Roblox Voice Chat, VRChat, OBS, and PC games. The app runs the CUDA inference server in a fully isolated process so the UI and audio callbacks never freeze.
 
-## 📸 Screenshots
+The project separates concerns clearly: the voice engine runs its own Python environment and communicates over a local socket, the soundboard manages profiles and hotkeys independently, and audio routing is configured without touching Windows mixer settings manually.
 
-<p align="center">
-  <img src="docs/readme/dashboard.png" alt="Dashboard" width="45%" />
-  <img src="docs/readme/settings-guide.png" alt="Settings & Guide" width="45%" />
-</p>
+<img src="docs/readme/voice-changer.gif" width="100%" alt="Voice Changer tab — real-time RVC v2 pitch shifting, model selector, noise gate, and live mic level meter." />
 
----
+[Voice Changer tab](#-voice-changer) — real-time RVC v2 inference, model selection, pitch shift, noise gate, and fast / quality presets.
 
-# MikuBoard: Real-Time Hatsune Miku Voice Changer & Virtual Mic Soundboard
+## Highlights
 
-**MikuBoard** is a Windows desktop application that combines an ultra‑low latency **Soundboard** with an optional real‑time **Hatsune Miku RVC Voice Changer** in two clean, separated studio tabs. It mixes your converted (or raw) microphone audio together with soundboard clips and music into a virtual microphone (**VB‑Audio Virtual Cable**) for **Discord, Roblox Voice Chat, VRChat, OBS, and PC games**, while giving you clean headphone monitoring.
+- **RVC v2 inference server** — CUDA voice conversion runs in a dedicated `voice_engine/server.py` process over a local socket; the UI thread never blocks on GPU work.
+- **Fast and Quality presets** — Fast uses `pm` F0 at 4096-sample chunks (~69–83 ms per chunk); Quality uses `rmvpe` at 12 288-sample chunks with a 600 ms jitter prebuffer and 50 ms crossfade for smooth, dropout-free output.
+- **Noise gate + RNNoise** — RMS gate with attack/hold/release skips GPU conversion during silence; optional `pyrnnoise` suppresses background noise before the gate decision.
+- **Monitor converted voice only** — headphone mix carries only the converted signal when Voice Changer is active, eliminating the double-voice delay present in naive loopback setups.
+- **Hotkey soundboard** — global hotkeys work inside fullscreen games; clips are organized by Profile → Folder → Section; Quick clips (<20 s) and Long clips (≥20 s) have separate queue behavior.
+- **Virtual mic routing** — VB-Audio Virtual Cable is bundled; `install_vbcable.bat` configures the driver so Discord and Roblox see a clean combined output with no manual Windows mixer steps.
+- **Buildable exe** — `build_exe.bat` produces a self-contained `MikuBoard.exe` for distribution; the Soundboard tab works standalone without the voice engine environment.
 
----
+| Voice Changer tab | Audio Routing tab |
+| --- | --- |
+| ![](docs/readme/voice-changer.gif) | ![](docs/readme/audio-routing.gif) |
 
-## What It Is For
+| Soundboard dashboard | Settings & Guide tab |
+| --- | --- |
+| ![](docs/readme/dashboard.png) | ![](docs/readme/settings-guide.png) |
 
-- **Real‑Time Voice Conversion (RVC v2)**: Transform your microphone into Hatsune Miku voices (`miku_default`, `miku_mellow`, `miku_power`, or any RVC v2 `.pth` model) via a separate CUDA inference server process (`voice_engine/server.py`) so the UI and audio callbacks never freeze.
-- **Dedicated Soundboard Studio**: Organize clips and full songs by Profile/Tab, Folder, Quick (`<20s`) vs. Long (`>=20s`), and global hotkeys (works inside fullscreen games), with live seekbars and per‑clip volume.
-- **Zero Dry‑Mic Echo / Noise Protection**:
-  - **Monitor Converted Voice Only**: Hear only your converted voice in headphones when VC is active (no double‑voice delay).
-  - **Noise Gate + RNNoise**: RMS gate with attack/hold/release + optional `pyrnnoise` noise suppression skips GPU conversion during silence and prevents background‑noise chirps.
-  - **Fast & Quality Presets**:
-    - **Fast Mode**: Low‑latency `pm` F0 pitch extraction (`~69–83 ms` per 4096 chunk) for snappy conversation.
-    - **Quality Mode**: Smooth `rmvpe` extraction (`chunk=12288`, `context=0.5s`, `crossfade=50ms`) with a no‑dropout jitter prebuffer (`600 ms` default) and smooth underrun fades instead of harsh dropouts.
+## Architecture
 
----
+| Area | Source | Responsibility |
+| --- | --- | --- |
+| Application entry | [`main.py`](main.py) | Process coordinator, launches voice engine server, opens main window |
+| Main window | [`soundboard/ui/main_window.py`](soundboard/ui/main_window.py) | Tab layout (Soundboard · Voice Changer · Audio Routing · Settings) |
+| Soundboard tab | [`soundboard/ui/`](soundboard/ui/) | Profile tabs, folder/section grid, sound cards, seek bars, per-clip volume |
+| Audio engine | [`soundboard/audio_engine.py`](soundboard/audio_engine.py) | WASAPI playback, virtual cable mixing, ducking |
+| Hotkey manager | [`soundboard/hotkey_manager.py`](soundboard/hotkey_manager.py) | Global `pynput` listener, fullscreen-safe hotkey dispatch |
+| Voice engine server | [`voice_engine/server.py`](voice_engine/server.py) | RVC v2 inference loop, socket IPC, model loading |
+| Voice changer client | [`soundboard/voice_changer.py`](soundboard/voice_changer.py) | Mic capture, noise gate, RNNoise, socket send, monitor mix |
+| Config | [`soundboard/config_manager.py`](soundboard/config_manager.py) | JSON schema, profile CRUD, path resolution |
+| VB-Audio installer | [`vbcable/`](vbcable/) | Bundled VBCABLE_Setup_x64.exe and install_vbcable.bat |
+
+State is local to each subsystem. The voice engine owns its CUDA context; the soundboard owns the WASAPI streams; the main window holds no audio state directly.
+
+## 🎧 Audio Routing
+
+<img src="docs/readme/audio-routing.gif" width="100%" alt="Audio Routing tab — physical microphone, virtual cable output, and headphone monitor selectors with live VU meter." />
+
+The Audio Routing tab selects the three audio endpoints the app needs:
+
+| Slot | What to pick | Why |
+| --- | --- | --- |
+| **Physical Microphone** | Your USB or headset mic | Source for voice conversion and gate |
+| **Virtual Output (To Discord)** | `CABLE Input (VB-Audio Virtual Cable)` | Combined mic + soundboard sink |
+| **Earphones / Headphones** | Your headphones | Converted-voice-only monitor |
+
+In Discord or Roblox, set the **Input Device** to `CABLE Output (VB-Audio Virtual Cable)` and disable Krisp / noise suppression so soundboard clips and converted vocals are not chopped.
+
+## 🎮 Soundboard Dashboard
+
+<img src="docs/readme/dashboard.png" width="100%" alt="Soundboard tab — profile tabs bar, folder/section grid, sound cards with live seek bars, per-clip volume sliders, and global hotkey indicators." />
+
+Clips are organized as **Profile → Folder → Section**. Each sound card shows a live seek bar, per-clip volume, and the assigned global hotkey. Quick clips (<20 s) stop on the second press; Long clips (≥20 s) have an independent play/stop queue so music keeps looping while you trigger short effects.
+
+## ⚙️ Settings & Guide
+
+<img src="docs/readme/settings-guide.png" width="100%" alt="Settings & Guide tab — GPU preset selector, pitch shift, noise gate threshold, chunk size, context window, index rate, and VB-Audio install button." />
+
+The Settings & Guide tab exposes every performance knob with inline explanations so the right preset for your GPU tier is discoverable without reading external documentation.
 
 ## System Requirements
 
-### Minimum (Soundboard + Fast Voice Changer)
-- **OS**: Windows 10 / Windows 11 (64‑bit, WASAPI support)
-- **Python**: Python **3.11 (64‑bit)** *(required by `fairseq`, `numpy==1.23.5`, and `faiss-cpu==1.7.3` in `voice_engine`)*
-- **GPU**: NVIDIA GPU with **4 GB VRAM** (e.g., GTX 1650 or newer, CUDA 11.8)
-- **RAM**: **12 GB** system RAM (8 GB minimum if `index_rate = 0.0`)
-- **Audio Driver**: [VB‑Audio Virtual Cable](https://vb-audio.com/Cable/) (installer included in `vbcable/`)
+### Minimum — Soundboard + Fast Voice Changer
 
-### Recommended (Quality Mode / Using `.index` Files)
-- **GPU**: NVIDIA RTX 2060 / 3060+ (**6–8+ GB VRAM**)
-- **RAM**: **16 GB+** system RAM (large `.index` files like `miku_power` require ~1.4 GB free RAM)
-- **Storage**: ~5 GB free for Python virtual environments, base models (`hubert_base.pt`, `rmvpe.pt`), and voice models
+- **OS**: Windows 10 / 11, 64-bit (WASAPI)
+- **Python**: 3.11 (64-bit) — required by `fairseq`, `numpy==1.23.5`, `faiss-cpu==1.7.3`
+- **GPU**: NVIDIA 4 GB VRAM (GTX 1650 or newer, CUDA 11.8)
+- **RAM**: 12 GB system RAM (8 GB if `index_rate = 0.0`)
+- **Audio driver**: VB-Audio Virtual Cable — installer included in `vbcable/`
 
----
+### Recommended — Quality Mode or FAISS Index
 
-## Recommended Settings by GPU / System
+- **GPU**: RTX 2060 / 3060+ (6–8+ GB VRAM)
+- **RAM**: 16 GB+ (`miku_power` FAISS index needs ~1.4 GB free RAM)
+- **Storage**: ~5 GB for envs, `hubert_base.pt`, `rmvpe.pt`, and voice models
 
-| System / GPU Tier | Mode Preset | F0 Method | Chunk Size | Context | Index Rate | Noise Suppress | Expected Per‑Chunk / Delay |
-|---|---|---|---:|---:|---:|---|---|
-| **GTX 1650 (4 GB VRAM, 12 GB RAM)** — *Low Latency* | **Fast** | `pm` | `4096` | `0.25 s` | `0.0` | ON | `~69–83 ms` (~200 ms total) |
-| **GTX 1650 (4 GB VRAM, 12 GB RAM)** — *Smooth Clean* | **Quality** | `rmvpe` | `12288` | `0.25 s` | `0.0` | OFF *(Gate ON)* | `~125 ms` (RTF `0.49`, ~1.0 s total w/ 600 ms prebuf) |
-| **GTX 1660 / RTX 2060 (6 GB VRAM, 16 GB RAM)** | **Quality** | `rmvpe` | `8192` | `0.50 s` | `0.0–0.3` | Optional | RTF `< 0.5`, ~850 ms total |
-| **RTX 3060 / 4060+ (8+ GB VRAM, 16+ GB RAM)** | **Fast** or **Quality** | `rmvpe` | `4096`–`8192` | `0.50 s` | `0.3–0.5` | Optional | Near real‑time even with `rmvpe` + FAISS index |
-| **Weak GPU / Integrated Graphics (CPU‑only RVC)** | *Soundboard Only* | `pm` | `12288`–`16384` | `0.15 s` | `0.0` | ON | Soundboard runs at `<20 ms`; RVC on CPU is slow (`RTF > 1.0`) |
+| GPU tier | Preset | F0 | Chunk | Context | Index rate | Latency |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| GTX 1650 — low latency | Fast | `pm` | 4096 | 0.25 s | 0.0 | ~69–83 ms chunk / ~200 ms total |
+| GTX 1650 — smooth | Quality | `rmvpe` | 12288 | 0.50 s | 0.0 | ~125 ms chunk / ~1.0 s total |
+| GTX 1660 / RTX 2060 | Quality | `rmvpe` | 8192 | 0.50 s | 0.0–0.3 | RTF < 0.5 / ~850 ms total |
+| RTX 3060 / 4060+ | Fast or Quality | `rmvpe` | 4096–8192 | 0.50 s | 0.3–0.5 | Near real-time |
+| Integrated / CPU-only | Soundboard only | `pm` | 12288–16384 | 0.15 s | 0.0 | Soundboard <20 ms; RVC RTF > 1.0 |
 
----
+**Voice tips**
+- Male → Miku pitch: `+12 st` (`+10` to `+14` depending on natural pitch)
+- Female → Miku pitch: `0` to `+4 st`
+- Keep `index_rate = 0.0` on 12 GB / GTX 1650 — the `miku_power` FAISS index stays unloaded and saves ~1.4 GB RAM
 
-## How to Download or Clone
+## Setup
 
-### Option A: Download Prebuilt `.exe` (Windows)
-1. Go to the **Releases** page on GitHub and download `MikuBoard.exe` *(if published)*.
-2. Place `MikuBoard.exe` inside your `MikuBoard` folder (alongside `voice_engine\`, `assets\`, and `soundboard_config.json`) and **double‑click `MikuBoard.exe`**.
-   *(You will still need the `voice_engine` environment set up below if you want AI Voice Changer enabled; Soundboard works standalone.)*
+### Option A — Prebuilt `.exe`
 
-### Option B: Clone from GitHub & Build from Source
+Download `MikuBoard.exe` from the **Releases** page, place it next to `voice_engine/`, `assets/`, and `soundboard_config.json`, and double-click it. The Soundboard tab works immediately; Voice Changer requires the `voice_engine` environment below.
+
+### Option B — Clone and run from source
+
 ```bash
 git clone https://github.com/jpm-mendez/MikuBoard.git
 cd MikuBoard
 ```
-*(Or click **Code → Download ZIP** on GitHub and extract to `E:\MikuBoard`.)*
 
-1. **Install VB‑Audio Virtual Cable**:
-   - Run `install_vbcable.bat` as Administrator (or run `vbcable\VBCABLE_Setup_x64.exe`), then reboot if prompted.
-2. **Create the App / UI Environment (`venv_rvc`)** using **Python 3.11**:
-```powershell
+```bat
+rem 1. Install VB-Audio Virtual Cable (reboot if prompted)
+install_vbcable.bat
+
+rem 2. App / UI environment (Python 3.11)
 py -3.11 -m venv venv_rvc
 .\venv_rvc\Scripts\pip install -r requirements.txt
-```
-3. **Create the Isolated Voice Engine Environment (`voice_engine\venv`)**:
-```bat
+
+rem 3. Voice engine environment (PyTorch 2.1.2 + CUDA 11.8, fairseq, faiss-cpu, rvc-python)
 voice_engine\setup_env.bat
 ```
-   This installs PyTorch 2.1.2 (CUDA 11.8), `fairseq`, `faiss-cpu`, `parselmouth`, `soxr`, and `rvc-python` inside `voice_engine\venv\`, keeping UI dependencies separate. Base models (`hubert_base.pt`, `rmvpe.pt`) download automatically on first launch.
-4. **Add Your RVC Voice Models** (not included in repo):
-   Place your voice model folders in `D:\voices\` (or configure `voices_dir` in `soundboard_config.json`):
+
+Place RVC voice models under `D:\voices\` (or set `voices_dir` in `soundboard_config.json`):
+
 ```
 D:\voices\
 ├── miku_default\
@@ -115,41 +144,58 @@ D:\voices\
 └── miku_power\
     └── miku_power_rvc.pth
 ```
-5. **(Optional) Build Double‑Clickable `MikuBoard.exe`**:
+
+### Option C — Build a distributable exe
+
 ```bat
 build_exe.bat
 ```
-   Outputs `MikuBoard.exe` right in the project root folder.
 
----
+Outputs `MikuBoard.exe` in the project root.
 
-## How to Run
+## Run
 
-- **Double‑click `MikuBoard.exe`** (wait ~5–9s for initial one‑file unpack), **or**
-- **Double‑click `run_soundboard.bat`**, **or**
-- **From terminal (instant launch)**:
 ```powershell
+# From terminal — instant launch, no unpack delay
 .\venv_rvc\Scripts\python.exe main.py
 ```
 
-### Discord / Roblox Routing Setup
-1. Open the **`Audio Routing`** tab in MikuBoard:
-   - **Physical Microphone**: Your USB/headset mic
-   - **Virtual Output (To Discord)**: `CABLE Input (VB‑Audio Virtual Cable)`
-   - **Earphones / Headphones**: Your headphones
-2. In **Discord / Roblox**, set your **Input Device** to `CABLE Output (VB‑Audio Virtual Cable)`.
-3. In Discord Voice Settings, set **Noise Suppression** to `None` or `Standard` (disable Krisp so soundboard clips and converted vocals aren't chopped).
+Or double-click `run_soundboard.bat`, or use the prebuilt `MikuBoard.exe` (allow ~5–9 s for one-file unpack on first launch).
 
----
+### Live mic benchmark (optional)
+
+```powershell
+# Fast mode — 30 s live mic test
+.\venv_rvc\Scripts\python.exe voice_engine\live_mic_test.py --input-device 2 --output-device 4 --pitch 12
+
+# Quality mode
+.\venv_rvc\Scripts\python.exe voice_engine\live_mic_test.py --mode quality --input-device 2 --output-device 4 --pitch 12
+
+# Chunk size sweep (8192, 12288, 16384 — 20 s each)
+.\venv_rvc\Scripts\python.exe voice_engine\live_mic_test.py --sweep-quality --input-device 2 --output-device 4 --pitch 12
+```
+
+## Repository layout
+
+```
+soundboard/          UI, audio engine, hotkey manager, voice changer client
+voice_engine/        RVC v2 inference server and isolated venv
+assets/              header SVG and app icons
+docs/readme/         curated README media (GIFs and screenshots)
+vbcable/             VB-Audio Virtual Cable installer
+scripts/             build and media processing utilities
+main.py              application entry point
+build_exe.bat        PyInstaller one-file build
+run_soundboard.bat   quick-launch wrapper
+```
 
 ## Credits
 
-- **Hatsune Miku Character & Original Voice Concept**: © **Crypton Future Media, Inc.**
-- **RVC v2 Voice Models (`miku_default_rvc`, `miku_mellow_rvc`, `miku_power_rvc`)**: Credits to the respective **RVC community model creators / trainers** who trained and shared Hatsune Miku RVC v2 checkpoints and FAISS indices. *(Model `.pth` and `.index` weights are NOT included in this repository—please obtain them from their original creators and respect their terms of use.)*
-- **Voice Conversion & Audio Open‑Source Projects**:
-  - **RVC / Applio / `rvc‑python`** — Retrieval‑based Voice Conversion framework
-  - **HuBERT (`fairseq`)** — Content feature extraction by Meta AI
-  - **RMVPE** — Robust Model for Vocal Pitch Estimation
-  - **RNNoise / `pyrnnoise`** — Xiph.Org real‑time recurrent noise suppression
-  - **VB‑Audio Software** — [VB‑Audio Virtual Cable](https://vb-audio.com/Cable/)
-  - **CustomTkinter, `sounddevice`, `soundfile`, `soxr`, `SciPy`, `NumPy`, `pynput`** — UI and audio pipeline libraries
+- **Hatsune Miku character and voice concept** — © Crypton Future Media, Inc.
+- **RVC v2 voice models** (`miku_default_rvc`, `miku_mellow_rvc`, `miku_power_rvc`) — credits to the RVC community trainers who created and shared these checkpoints. Model `.pth` and `.index` files are **not** included; obtain them from their original creators and respect their terms.
+- **RVC / Applio / `rvc-python`** — Retrieval-based Voice Conversion framework
+- **HuBERT (`fairseq`)** — content feature extraction by Meta AI
+- **RMVPE** — Robust Model for Vocal Pitch Estimation
+- **RNNoise / `pyrnnoise`** — Xiph.Org real-time recurrent noise suppression
+- **VB-Audio Software** — [VB-Audio Virtual Cable](https://vb-audio.com/Cable/)
+- **CustomTkinter, `sounddevice`, `soundfile`, `soxr`, `SciPy`, `NumPy`, `pynput`** — UI and audio pipeline libraries
