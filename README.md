@@ -79,7 +79,11 @@ State is local to each subsystem. The voice engine owns its CUDA context; the so
 
 ### Option A — Prebuilt `.exe`
 
-Download `MikuBoard.exe` from the **Releases** page, place it next to `voice_engine/`, `assets/`, and `soundboard_config.json`, and double-click it. The Soundboard tab works immediately; Voice Changer requires the `voice_engine` environment below.
+<a href="https://drive.google.com/file/d/1OxlVas88pPxL8e4p7QDZ31SRbCrp-sCv/view?usp=sharing">
+  <img src="https://img.shields.io/badge/Download%20MikuBoard.exe-39C5BB?style=for-the-badge&logoColor=0F111A&logo=windows" alt="Download MikuBoard.exe" />
+</a>
+
+Place `MikuBoard.exe` next to `voice_engine/`, `assets/`, and `soundboard_config.json`, then double-click it. The Soundboard tab works immediately; Voice Changer requires the `voice_engine` environment below.
 
 ### Option B — Clone and run from source
 
