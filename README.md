@@ -2,7 +2,7 @@
   <img src="assets/header.svg" alt="MikuBoard" width="100%">
 </p>
 
-# MikuBoard — Real-Time Hatsune Miku Voice Changer & Virtual Mic Soundboard
+# MikuBoard: Real-Time Hatsune Miku Voice Changer & Virtual Mic Soundboard
 
 **MikuBoard** is a Windows desktop application that combines an ultra-low latency **Soundboard** with an optional real-time **Hatsune Miku RVC Voice Changer** in two clean, separated studio tabs. It mixes your converted (or raw) microphone audio together with soundboard clips and music into a virtual microphone (**VB-Audio Virtual Cable**) for **Discord, Roblox Voice Chat, VRChat, OBS, and PC games**, while giving you clean headphone monitoring.
 
