@@ -1,10 +1,14 @@
-# 🎵 MikuBoard — Real-Time Hatsune Miku Voice Changer & Virtual Mic Soundboard
+<p align="center">
+  <img src="assets/header.svg" alt="MikuBoard" width="100%">
+</p>
+
+# MikuBoard — Real-Time Hatsune Miku Voice Changer & Virtual Mic Soundboard
 
 **MikuBoard** is a Windows desktop application that combines an ultra-low latency **Soundboard** with an optional real-time **Hatsune Miku RVC Voice Changer** in two clean, separated studio tabs. It mixes your converted (or raw) microphone audio together with soundboard clips and music into a virtual microphone (**VB-Audio Virtual Cable**) for **Discord, Roblox Voice Chat, VRChat, OBS, and PC games**, while giving you clean headphone monitoring.
 
 ---
 
-## ✨ What It Is For
+## What It Is For
 
 - **Real-Time Voice Conversion (RVC v2)**: Transform your microphone into Hatsune Miku voices (`miku_default`, `miku_mellow`, `miku_power`, or any RVC v2 `.pth` model) via a separate CUDA inference server process (`voice_engine/server.py`) so the UI and audio callbacks never freeze.
 - **Dedicated Soundboard Studio**: Organize clips and full songs by Profile/Tab, Folder, Quick (`<20s`) vs. Long (`>=20s`), and global hotkeys (works inside fullscreen games), with live seekbars and per-clip volume.
@@ -17,7 +21,7 @@
 
 ---
 
-## 💻 System Requirements
+## System Requirements
 
 ### Minimum (Soundboard + Fast Voice Changer)
 - **OS**: Windows 10 / Windows 11 (64-bit, WASAPI support)
@@ -33,7 +37,7 @@
 
 ---
 
-## ⚙️ Recommended Settings by GPU / System
+## Recommended Settings by GPU / System
 
 | System / GPU Tier | Mode Preset | F0 Method | Chunk Size | Context | Index Rate | Noise Suppress | Expected Per-Chunk / Delay |
 |---|---|---|---:|---:|---:|---|---|
@@ -51,7 +55,7 @@
 
 ---
 
-## 📥 How to Download or Clone
+## How to Download or Clone
 
 ### Option A: Download Prebuilt `.exe` (Windows)
 1. Go to the **Releases** page on GitHub and download `MikuBoard.exe` *(if published)*.
@@ -102,7 +106,7 @@
 
 ---
 
-## 🚀 How to Run
+## How to Run
 
 - **Double-click `MikuBoard.exe`** (wait ~5–9s for initial one-file unpack), **or**
 - **Double-click `run_soundboard.bat`**, **or**
@@ -112,7 +116,7 @@
   ```
 
 ### Discord / Roblox Routing Setup
-1. Open the **`🎧 Audio Routing`** tab in MikuBoard:
+1. Open the **`Audio Routing`** tab in MikuBoard:
    - **Physical Microphone**: Your USB/headset mic
    - **Virtual Output (To Discord)**: `CABLE Input (VB-Audio Virtual Cable)`
    - **Earphones / Headphones**: Your headphones
