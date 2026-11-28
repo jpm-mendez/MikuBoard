@@ -4,7 +4,7 @@
 
 <div align="center">
 
-**Real-time RVC v2 voice conversion, hotkey soundboard, and virtual mic routing.
+**Real-time RVC v2 voice conversion, hotkey soundboard, and virtual mic routing.**
 
 [Setup](#setup) · [Highlights](#highlights) · [Architecture](#architecture) · [Run](#run) · [System Requirements](#system-requirements)
 
