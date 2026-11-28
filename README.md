@@ -10,38 +10,31 @@
 
 </div>
 
-MikuBoard is a Windows desktop application that turns your microphone into Hatsune Miku and mixes it with soundboard clips into a virtual microphone for Discord, Roblox Voice Chat, VRChat, OBS, and PC games. The app runs the CUDA inference server in a fully isolated process so the UI and audio callbacks never freeze.
-
-The project separates concerns clearly: the voice engine runs its own Python environment and communicates over a local socket, the soundboard manages profiles and hotkeys independently, and audio routing is configured without touching Windows mixer settings manually.
-
-<img src="docs/readme/voice-changer.gif" width="100%" alt="Voice Changer tab — real-time RVC v2 pitch shifting, model selector, noise gate, and live mic level meter." />
-
-[Voice Changer tab](#-voice-changer) — real-time RVC v2 inference, model selection, pitch shift, noise gate, and fast / quality presets.
+MikuBoard is a Windows desktop application that turns your microphone into Hatsune Miku and mixes it with soundboard clips into a virtual microphone for Discord, Roblox Voice Chat, VRChat, OBS, and PC games. The voice engine runs in a fully isolated CUDA process so the UI and audio callbacks never freeze.
 
 ## Highlights
 
 - **RVC v2 inference server** — CUDA voice conversion runs in a dedicated `voice_engine/server.py` process over a local socket; the UI thread never blocks on GPU work.
 - **Fast and Quality presets** — Fast uses `pm` F0 at 4096-sample chunks (~69–83 ms per chunk); Quality uses `rmvpe` at 12 288-sample chunks with a 600 ms jitter prebuffer and 50 ms crossfade for smooth, dropout-free output.
 - **Noise gate + RNNoise** — RMS gate with attack/hold/release skips GPU conversion during silence; optional `pyrnnoise` suppresses background noise before the gate decision.
-- **Monitor converted voice only** — headphone mix carries only the converted signal when Voice Changer is active, eliminating the double-voice delay present in naive loopback setups.
-- **Hotkey soundboard** — global hotkeys work inside fullscreen games; clips are organized by Profile → Folder → Section; Quick clips (<20 s) and Long clips (≥20 s) have separate queue behavior.
+- **Monitor converted voice only** — headphones carry only the converted signal when Voice Changer is active, eliminating the double-voice delay present in naive loopback setups.
+- **Hotkey soundboard** — global hotkeys work inside fullscreen games; clips are organized by Profile → Folder → Section with Quick (<20 s) and Long (≥20 s) queue behavior.
 - **Virtual mic routing** — VB-Audio Virtual Cable is bundled; `install_vbcable.bat` configures the driver so Discord and Roblox see a clean combined output with no manual Windows mixer steps.
-- **Buildable exe** — `build_exe.bat` produces a self-contained `MikuBoard.exe` for distribution; the Soundboard tab works standalone without the voice engine environment.
 
-| Voice Changer tab | Audio Routing tab |
+| Voice Changer | Audio Routing |
 | --- | --- |
-| ![](docs/readme/voice-changer.gif) | ![](docs/readme/audio-routing.gif) |
+| ![Voice Changer tab — RVC v2 model selector, pitch shift, noise gate, and live mic level meter.](docs/readme/voice-changer.gif) | ![Audio Routing tab — physical mic, virtual cable output, and headphone monitor selectors with live VU meter.](docs/readme/audio-routing.gif) |
 
-| Soundboard dashboard | Settings & Guide tab |
+| Soundboard | Settings & Guide |
 | --- | --- |
-| ![](docs/readme/dashboard.png) | ![](docs/readme/settings-guide.png) |
+| ![Soundboard tab — profile tabs bar, folder/section grid, sound cards with seek bars, per-clip volume, and hotkey indicators.](docs/readme/dashboard.png) | ![Settings & Guide tab — GPU preset selector, pitch shift, noise gate threshold, chunk size, context window, and index rate controls.](docs/readme/settings-guide.png) |
 
 ## Architecture
 
 | Area | Source | Responsibility |
 | --- | --- | --- |
 | Application entry | [`main.py`](main.py) | Process coordinator, launches voice engine server, opens main window |
-| Main window | [`soundboard/ui/main_window.py`](soundboard/ui/main_window.py) | Tab layout (Soundboard · Voice Changer · Audio Routing · Settings) |
+| Main window | [`soundboard/ui/main_window.py`](soundboard/ui/main_window.py) | Tab layout (Soundboard, Voice Changer, Audio Routing, Settings & Guide) |
 | Soundboard tab | [`soundboard/ui/`](soundboard/ui/) | Profile tabs, folder/section grid, sound cards, seek bars, per-clip volume |
 | Audio engine | [`soundboard/audio_engine.py`](soundboard/audio_engine.py) | WASAPI playback, virtual cable mixing, ducking |
 | Hotkey manager | [`soundboard/hotkey_manager.py`](soundboard/hotkey_manager.py) | Global `pynput` listener, fullscreen-safe hotkey dispatch |
@@ -51,32 +44,6 @@ The project separates concerns clearly: the voice engine runs its own Python env
 | VB-Audio installer | [`vbcable/`](vbcable/) | Bundled VBCABLE_Setup_x64.exe and install_vbcable.bat |
 
 State is local to each subsystem. The voice engine owns its CUDA context; the soundboard owns the WASAPI streams; the main window holds no audio state directly.
-
-## 🎧 Audio Routing
-
-<img src="docs/readme/audio-routing.gif" width="100%" alt="Audio Routing tab — physical microphone, virtual cable output, and headphone monitor selectors with live VU meter." />
-
-The Audio Routing tab selects the three audio endpoints the app needs:
-
-| Slot | What to pick | Why |
-| --- | --- | --- |
-| **Physical Microphone** | Your USB or headset mic | Source for voice conversion and gate |
-| **Virtual Output (To Discord)** | `CABLE Input (VB-Audio Virtual Cable)` | Combined mic + soundboard sink |
-| **Earphones / Headphones** | Your headphones | Converted-voice-only monitor |
-
-In Discord or Roblox, set the **Input Device** to `CABLE Output (VB-Audio Virtual Cable)` and disable Krisp / noise suppression so soundboard clips and converted vocals are not chopped.
-
-## 🎮 Soundboard Dashboard
-
-<img src="docs/readme/dashboard.png" width="100%" alt="Soundboard tab — profile tabs bar, folder/section grid, sound cards with live seek bars, per-clip volume sliders, and global hotkey indicators." />
-
-Clips are organized as **Profile → Folder → Section**. Each sound card shows a live seek bar, per-clip volume, and the assigned global hotkey. Quick clips (<20 s) stop on the second press; Long clips (≥20 s) have an independent play/stop queue so music keeps looping while you trigger short effects.
-
-## ⚙️ Settings & Guide
-
-<img src="docs/readme/settings-guide.png" width="100%" alt="Settings & Guide tab — GPU preset selector, pitch shift, noise gate threshold, chunk size, context window, index rate, and VB-Audio install button." />
-
-The Settings & Guide tab exposes every performance knob with inline explanations so the right preset for your GPU tier is discoverable without reading external documentation.
 
 ## System Requirements
 
@@ -103,9 +70,10 @@ The Settings & Guide tab exposes every performance knob with inline explanations
 | Integrated / CPU-only | Soundboard only | `pm` | 12288–16384 | 0.15 s | 0.0 | Soundboard <20 ms; RVC RTF > 1.0 |
 
 **Voice tips**
-- Male → Miku pitch: `+12 st` (`+10` to `+14` depending on natural pitch)
-- Female → Miku pitch: `0` to `+4 st`
+- Male to Miku pitch: `+12 st` (`+10` to `+14` depending on natural pitch)
+- Female to Miku pitch: `0` to `+4 st`
 - Keep `index_rate = 0.0` on 12 GB / GTX 1650 — the `miku_power` FAISS index stays unloaded and saves ~1.4 GB RAM
+- Set the noise gate just above your quiet room level shown on the live mic level bar to prevent background noise from triggering RVC chirps
 
 ## Setup
 
@@ -156,16 +124,22 @@ Outputs `MikuBoard.exe` in the project root.
 ## Run
 
 ```powershell
-# From terminal — instant launch, no unpack delay
+# Instant launch from terminal
 .\venv_rvc\Scripts\python.exe main.py
 ```
 
 Or double-click `run_soundboard.bat`, or use the prebuilt `MikuBoard.exe` (allow ~5–9 s for one-file unpack on first launch).
 
-### Live mic benchmark (optional)
+### Discord / Roblox routing
+
+1. In the **Audio Routing** tab: set Physical Microphone to your USB/headset mic, Virtual Output to `CABLE Input (VB-Audio Virtual Cable)`, and Earphones to your headphones.
+2. In Discord or Roblox, set Input Device to `CABLE Output (VB-Audio Virtual Cable)`.
+3. Disable Krisp / noise suppression in Discord so soundboard clips and converted vocals are not chopped.
+
+### Live mic benchmark
 
 ```powershell
-# Fast mode — 30 s live mic test
+# Fast mode — 30 s
 .\venv_rvc\Scripts\python.exe voice_engine\live_mic_test.py --input-device 2 --output-device 4 --pitch 12
 
 # Quality mode
@@ -181,7 +155,7 @@ Or double-click `run_soundboard.bat`, or use the prebuilt `MikuBoard.exe` (allow
 soundboard/          UI, audio engine, hotkey manager, voice changer client
 voice_engine/        RVC v2 inference server and isolated venv
 assets/              header SVG and app icons
-docs/readme/         curated README media (GIFs and screenshots)
+docs/readme/         curated README media
 vbcable/             VB-Audio Virtual Cable installer
 scripts/             build and media processing utilities
 main.py              application entry point
