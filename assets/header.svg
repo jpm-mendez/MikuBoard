@@ -1,4 +1,4 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 990 352" width="990" height="352" xmlns:c2pa="http://c2pa.org/manifest">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 990 352" width="990" height="352" xmlns:c2pa="http://c2pa.org/manifest">
 <defs><filter id="g" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="t" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><clipPath id="gt"><rect x="60" y="106" width="130" height="23"/></clipPath><clipPath id="gb"><rect x="60" y="129" width="130" height="28"/></clipPath></defs>
 <rect width="990" height="352" fill="#000"/>
 <g transform="translate(0 24.3) scale(1.1702)"><g transform="translate(-30 0)">
