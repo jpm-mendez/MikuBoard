@@ -1,5 +1,5 @@
 <a href="https://github.com/jpm-mendez/MikuBoard">
-  <img src="assets/header.svg?v=2" width="100%" alt="MikuBoard — real-time Hatsune Miku voice changer and virtual mic soundboard for Windows." />
+  <img src="assets/header.svg?v=3" width="100%" alt="MikuBoard — real-time Hatsune Miku voice changer and virtual mic soundboard for Windows." />
 </a>
 
 <div align="center">
